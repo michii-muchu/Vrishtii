@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vrishtii - Rainwater Harvesting Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .vrishtii-logo {
+            background: linear-gradient(135deg, #3B82F6, #1E40AF, #06B6D4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        .vrishtii-logo::before {
+            content: '💧';
+            position: absolute;
+            left: -30px;
+            top: 0;
+            font-size: 0.8em;
+        }
+        .water-drop {
+            animation: drop 2s infinite;
+        }
+        @keyframes drop {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 50%, #7DD3FC 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen">
+    <header class="bg-white shadow-lg">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <h1 class="vrishtii-logo text-4xl">Vrishtii</h1>
+                <div class="flex items-center space-x-4">
+                    <select id="languageSelect" class="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="en">English</option>
+                        <option value="hi">हिंदी</option>
+                        <option value="te">తెలుగు</option>
+                        <option value="ta">தமிழ்</option>
+                        <option value="bn">বাংলা</option>
+                    </select>
+                    <div class="water-drop text-2xl">💧</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        <!-- Input Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8 card-hover">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6" data-translate="input_details">Input Your Details</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" data-translate="location">Location</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="locationInput" placeholder="Enter your location" class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button id="getCurrentLocation" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            📍 <span data-translate="current_location">Current</span>
+                        </button>
+                    </div>
+                    <div id="coordinates" class="text-sm text-gray-500 mt-1"></div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2" data-translate="rooftop_area">Rooftop Surface Area (sq ft)</label>
+                    <input type="number" id="rooftopArea" placeholder="Enter area in square feet" class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <button id="analyzeBtn" class="mt-6 w-full bg-gradient-to-r from-blue-600 to-cyan-600 text-white py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-cyan-700 transition-all transform hover:scale-105">
+                <span data-translate="analyze">🔍 Analyze Rainwater Harvesting Potential</span>
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <!-- Soil, Water Level, Usage -->
+            <div class="grid md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4" data-translate="soil_type">🌱 Soil Type</h3>
+                    <p id="soilType" class="text-2xl font-bold text-green-600">Clay Loam</p>
+                    <p class="text-sm text-gray-600 mt-2" data-translate="soil_desc">Good water retention capacity</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4" data-translate="water_level">💧 Water Level</h3>
+                    <p id="waterLevel" class="text-2xl font-bold text-blue-600">15.2 meters</p>
+                    <p class="text-sm text-gray-600 mt-2" data-translate="water_desc">Below ground level</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4" data-translate="usage_pattern">📊 Usage Pattern</h3>
+                    <p id="usagePattern" class="text-2xl font-bold text-purple-600">450 L/day</p>
+                    <p class="text-sm text-gray-600 mt-2" data-translate="usage_desc">Average household consumption</p>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4" data-translate="rainfall_data">🌧️ Rainfall Data (mm)</h3>
+                    <canvas id="rainfallChart" width="400" height="200"></canvas>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4" data-translate="water_usage">💧 Water Usage vs Availability</h3>
+                    <canvas id="usageChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Weather Forecast -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-8 card-hover">
+                <h3 class="text-lg font-semibold text-gray-800 mb-6" data-translate="weather_forecast">🌦️ 5-Day Rainfall Prediction</h3>
+                <div id="weatherForecast" class="grid grid-cols-5 gap-4"></div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-8 card-hover">
+                <h3 class="text-lg font-semibold text-gray-800 mb-6" data-translate="recommendations">💡 Rainwater Harvesting Recommendations</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h4 class="font-semibold text-gray-800 mb-2" data-translate="system_type">Recommended System Type</h4>
+                        <p id="systemType" class="text-lg text-blue-600 font-medium">Underground Storage Tank</p>
+                        <p class="text-sm text-gray-600 mt-1" data-translate="system_reason">Based on your soil type and space availability</p>
+                    </div>
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h4 class="font-semibold text-gray-800 mb-2" data-translate="tank_size">Recommended Tank Size</h4>
+                        <p id="tankSize" class="text-lg text-green-600 font-medium">5,000 Litres</p>
+                        <p class="text-sm text-gray-600 mt-1" data-translate="size_reason">Optimal for your rooftop area and rainfall</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cost Estimation -->
+            <div class="mt-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                <h4 class="font-semibold text-gray-800 mb-2" data-translate="cost_estimate">💰 Cost Estimation</h4>
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <p class="text-sm text-gray-600" data-translate="minimum_cost">Minimum Cost</p>
+                        <p id="minCost" class="text-xl font-bold text-green-600">₹25,000</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600" data-translate="average_cost">Average Cost</p>
+                        <p id="avgCost" class="text-xl font-bold text-blue-600">₹35,000</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600" data-translate="premium_cost">Premium Cost</p>
+                        <p id="maxCost" class="text-xl font-bold text-purple-600">₹50,000</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vendors -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-8 card-hover">
+                <h3 class="text-lg font-semibold text-gray-800 mb-6" data-translate="nearby_vendors">🏪 Nearby Vendors (Sorted by Price)</h3>
+                <div id="vendorsList" class="space-y-4"></div>
+            </div>
+
+            <!-- Government Guidelines -->
+            <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                <h3 class="text-lg font-semibold text-gray-800 mb-6" data-translate="govt_guidelines">📋 Government Guidelines</h3>
+                <div id="governmentGuidelines" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+       
+  // Translations
+        const translations = {
+            en: {
+                input_details: "Input Your Details",
+                location: "Location",
+                current_location: "Current",
+                rooftop_area: "Rooftop Surface Area (sq ft)",
+                analyze: "🔍 Analyze Rainwater Harvesting Potential",
+                soil_type: "🌱 Soil Type",
+                soil_desc: "Good water retention capacity",
+                water_level: "💧 Water Level",
+                water_desc: "Below ground level",
+                usage_pattern: "📊 Usage Pattern",
+                usage_desc: "Average household consumption",
+                rainfall_data: "🌧️ Rainfall Data (mm)",
+                water_usage: "💧 Water Usage vs Availability",
+                weather_forecast: "🌦️ 5-Day Rainfall Prediction",
+                recommendations: "💡 Rainwater Harvesting Recommendations",
+                system_type: "Recommended System Type",
+                system_reason: "Based on your soil type and space availability",
+                tank_size: "Recommended Tank Size",
+                size_reason: "Optimal for your rooftop area and rainfall",
+                cost_estimate: "💰 Cost Estimation",
+                minimum_cost: "Minimum Cost",
+                average_cost: "Average Cost",
+                premium_cost: "Premium Cost",
+                nearby_vendors: "🏪 Nearby Vendors (Sorted by Price)",
+                govt_guidelines: "📋 Government Guidelines",
+                weather: {
+                    rain: "Rain",
+                    thunderstorm: "Thunderstorm",
+                    showers: "Showers",
+                    cloudy: "Cloudy",
+                    sunny: "Sunny"
+                }
+            },
+            hi: {
+                input_details: "अपनी जानकारी दर्ज करें",
+                location: "स्थान",
+                current_location: "वर्तमान",
+                rooftop_area: "छत का क्षेत्रफल (वर्ग फुट)",
+                analyze: "🔍 वर्षा जल संचयन क्षमता का विश्लेषण करें",
+                soil_type: "🌱 मिट्टी का प्रकार",
+                soil_desc: "अच्छी जल धारण क्षमता",
+                water_level: "💧 जल स्तर",
+                water_desc: "भूमि स्तर से नीचे",
+                usage_pattern: "📊 उपयोग पैटर्न",
+                usage_desc: "औसत घरेलू खपत",
+                rainfall_data: "🌧️ वर्षा डेटा (मिमी)",
+                water_usage: "💧 जल उपयोग बनाम उपलब्धता",
+                weather_forecast: "🌦️ 5-दिन की वर्षा भविष्यवाणी",
+                recommendations: "💡 वर्षा जल संचयन सुझाव",
+                system_type: "अनुशंसित सिस्टम प्रकार",
+                system_reason: "आपकी मिट्टी के प्रकार और स्थान की उपलब्धता के आधार पर",
+                tank_size: "अनुशंसित टैंक आकार",
+                size_reason: "आपकी छत के क्षेत्र और वर्षा के लिए इष्टतम",
+                cost_estimate: "💰 लागत अनुमान",
+                minimum_cost: "न्यूनतम लागत",
+                average_cost: "औसत लागत",
+                premium_cost: "प्रीमियम लागत",
+                nearby_vendors: "🏪 नजदीकी विक्रेता (कीमत के अनुसार क्रमबद्ध)",
+                govt_guidelines: "📋 सरकारी दिशानिर्देश",
+                weather: {
+                    rain: "वर्षा",
+                    thunderstorm: "गरज के साथ बारिश",
+                    showers: "बौछारें",
+                    cloudy: "बादल छाए रहेंगे",
+                    sunny: "धूप"
+                }
+            }
+        };
+
+        let currentLanguage = 'en';
+        let userLocation = null;
+        let rainfallChart = null;
+        let usageChart = null;
+
+        // Language switching
+        document.getElementById('languageSelect').addEventListener('change', function(e) {
+            currentLanguage = e.target.value;
+            updateLanguage();
+        });
+
+        function updateLanguage() {
+            const elements = document.querySelectorAll('[data-translate]');
+            elements.forEach(element => {
+                const key = element.getAttribute('data-translate');
+                if (translations[currentLanguage] && translations[currentLanguage][key]) {
+                    element.textContent = translations[currentLanguage][key];
+                }
+            });
+            // Update dynamic content that might need translation
+            if (document.getElementById('resultsSection').classList.contains('hidden') === false) {
+                const area = document.getElementById('rooftopArea').value;
+                generateMockData(area);
+            }
+        }
+
+         window.onload = function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lon = position.coords.longitude.toFixed(6);
+                    userLocation = { lat, lon };
+                
+                    document.getElementById('coordinates').textContent = `Lat: ${lat}, Lon: ${lon}`;
+                    document.getElementById('locationInput').value = `Current Location (${lat}, ${lon})`;
+                }, function(error) {
+                    console.log('Location access denied or unavailable');
+                });
+            }
+        };
+
+        // Get current location
+        document.getElementById('getCurrentLocation').addEventListener('click', function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude.toFixed(6);
+                    const lon = position.coords.longitude.toFixed(6);
+                    userLocation = { lat, lon };
+                    
+                    document.getElementById('coordinates').textContent = `Lat: ${lat}, Lon: ${lon}`;
+                    document.getElementById('locationInput').value = `Current Location (${lat}, ${lon})`;
+                }, function(error) {
+                    alert('Unable to get location. Please enter manually.');
+                });
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        });
+
+        // Analyze button
+        document.getElementById('analyzeBtn').addEventListener('click', function() {
+            const location = document.getElementById('locationInput').value;
+            const rooftopArea = document.getElementById('rooftopArea').value;
+
+            if (!location || !rooftopArea) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+
+            // Show results section
+            document.getElementById('resultsSection').classList.remove('hidden');
+            
+            // Generate mock data based on inputs
+            generateMockData(rooftopArea);
+            
+            // Scroll to results
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        function generateMockData(rooftopArea) {
+            // Generate realistic data based on inputs
+            const area = parseInt(rooftopArea);
+            
+            // Update location-specific data
+            const soilTypes = ['Clay Loam', 'Sandy Loam', 'Red Soil', 'Black Cotton Soil'];
+            const randomSoil = soilTypes[Math.floor(Math.random() * soilTypes.length)];
+            document.getElementById('soilType').textContent = randomSoil;
+            
+            // Water Level - Generate a range
+            const baseWaterLevel = 9 + Math.random() * 10;
+            const rangeWaterLevel = baseWaterLevel + Math.random() * 2;
+            document.getElementById('waterLevel').textContent = `${baseWaterLevel.toFixed(1)} to ${rangeWaterLevel.toFixed(1)} meters`;
+            
+            // Daily Usage - Generate a range
+            const baseDailyUsage = Math.round(300 + (area * 0.5));
+            const minDailyUsage = Math.round(baseDailyUsage * 0.9);
+            const maxDailyUsage = Math.round(baseDailyUsage * 1.1);
+            document.getElementById('usagePattern').textContent = `${minDailyUsage} to ${maxDailyUsage} L/day`;
+
+            // Generate recommendations
+            const tankSize = Math.round((area * 2.5) / 100) * 1000; // Rough calculation
+            document.getElementById('tankSize').textContent = `${tankSize.toLocaleString()} Litres`;
+            
+            // Cost Estimation - Generate a range in thousands
+            const baseCost = tankSize * 8; // ₹8 per litre capacity
+            
+            const minCostRange = `${Math.round(baseCost * 0.8 / 1000)}00 - ${Math.round(baseCost * 1.9 / 1000)}00`;
+            const avgCostRange = `${Math.round(baseCost *2.0/ 1000)}00 - ${Math.round(baseCost * 2.6 / 1000)}00`;
+            const maxCostRange = `${Math.round(baseCost * 2.7 / 1000)}00 - ${Math.round(baseCost * 4.5 / 1000)}00`;
+
+            document.getElementById('minCost').textContent = `₹${minCostRange}`;
+            document.getElementById('avgCost').textContent = `₹${avgCostRange}`;
+            document.getElementById('maxCost').textContent = `₹${maxCostRange}`;
+
+            // Create charts
+            createRainfallChart();
+            createUsageChart(baseDailyUsage);
+            
+            // Generate weather forecast
+            generateWeatherForecast();
+            
+            // Generate vendors list
+            generateVendorsList(baseCost);
+            
+            // Generate government guidelines
+            generateGovernmentGuidelines();
+        }
+
+        function createRainfallChart() {
+            const ctx = document.getElementById('rainfallChart').getContext('2d');
+            
+            if (rainfallChart) {
+                rainfallChart.destroy();
+            }
+            
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const rainfallData = [15, 25, 35, 45, 120, 180, 220, 200, 150, 80, 30, 20];
+            
+            rainfallChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Rainfall (mm)',
+                        data: rainfallData,
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        borderColor: 'rgba(59, 130, 246, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function createUsageChart(dailyUsage) {
+            const ctx = document.getElementById('usageChart').getContext('2d');
+            
+            if (usageChart) {
+                usageChart.destroy();
+            }
+            
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const usageData = Array(12).fill(dailyUsage).map(val => val + (Math.random() * 100 - 50));
+            const availabilityData = [450, 750, 1050, 1350, 3600, 5400, 6600, 6000, 4500, 2400, 900, 600];
+            
+            usageChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Usage (L/day)',
+                        data: usageData,
+                        borderColor: 'rgba(239, 68, 68, 1)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Potential Collection (L/day)',
+                        data: availabilityData,
+                        borderColor: 'rgba(34, 197, 94, 1)',
+                        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function generateWeatherForecast() {
+            const forecastContainer = document.getElementById('weatherForecast');
+            const days = ['Today', 'Tomorrow', 'Day 3', 'Day 4', 'Day 5'];
+            const weatherData = [
+                { icon: '🌧️', textKey: 'rain' },
+                { icon: '⛈️', textKey: 'thunderstorm' },
+                { icon: '🌦️', textKey: 'showers' },
+                { icon: '☁️', textKey: 'cloudy' },
+                { icon: '🌤️', textKey: 'sunny' }
+            ];
+            
+            forecastContainer.innerHTML = '';
+            
+            days.forEach((day, index) => {
+                const randomWeather = weatherData[Math.floor(Math.random() * weatherData.length)];
+                const icon = randomWeather.icon;
+                const text = translations[currentLanguage].weather[randomWeather.textKey];
+                
+                const dayCard = document.createElement('div');
+                dayCard.className = 'text-center p-4 bg-blue-50 rounded-lg';
+                dayCard.innerHTML = `
+                    <div class="text-2xl mb-2">${icon}</div>
+                    <div class="font-semibold text-gray-800">${day}</div>
+                    <div class="text-sm text-blue-600">${text}</div>
+                `;
+                
+                forecastContainer.appendChild(dayCard);
+            });
+        }
+
+        function generateVendorsList(baseCost) {
+            const vendorsContainer = document.getElementById('vendorsList');
+            const vendors = [
+                { name: 'AquaTech Solutions', price: baseCost * 1.0, rating: 4.2, distance: '2.3 km' },
+                { name: 'RainHarvest Pro', price: baseCost * 1.2, rating: 4.7, distance: '3.1 km' },
+                { name: 'EcoWater Systems', price: baseCost * 1.5, rating: 4.3, distance: '1.8 km' },
+                { name: 'BlueDrops Engineering', price: baseCost * 2.0, rating: 4.6, distance: '4.2 km' }
+            ];
+
+            vendors.sort((a, b) => a.price - b.price);
+
+            vendorsContainer.innerHTML = '';
+
+            vendors.forEach(vendor => {
+                const minPrice = Math.round((vendor.price * 0.9) / 1000);
+                const maxPrice = Math.round((vendor.price * 2.2) / 1000);
+                const priceRange = `₹${minPrice}00 - ₹${maxPrice}00`;
+
+                const vendorCard = document.createElement('div');
+                vendorCard.className = 'p-4 border rounded-lg hover:bg-gray-50 transition-colors flex flex-col md:flex-row md:justify-between md:items-center gap-3';
+
+                vendorCard.innerHTML = `
+                    <div class="flex flex-col">
+                        <h4 class="font-semibold text-gray-800">${vendor.name}</h4>
+                        <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600 mt-1">
+                            <span>⭐ ${vendor.rating}</span>
+                            <span>📍 ${vendor.distance}</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-start md:items-end gap-2 mt-2 md:mt-0">
+                        <div class="text-lg font-bold text-green-600">${priceRange}</div>
+                        <button class="px-4 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                            Contact
+                        </button>
+                    </div>
+                `;
+
+                vendorsContainer.appendChild(vendorCard);
+            });
+        }
+
+
+//         function generateVendorsList(baseCost) {
+//             const vendorsContainer = document.getElementById('vendorsList');
+//             const vendors = [
+//                 { name: 'AquaTech Solutions', price: baseCost * 0.85, rating: 4.5, distance: '2.3 km' },
+//                 { name: 'RainHarvest Pro', price: baseCost * 0.92, rating: 4.7, distance: '3.1 km' },
+//                 { name: 'EcoWater Systems', price: baseCost * 1.05, rating: 4.3, distance: '1.8 km' },
+//                 { name: 'BlueDrops Engineering', price: baseCost * 1.15, rating: 4.6, distance: '4.2 km' }
+//             ];
+//             
+//             // Sort by price
+//             vendors.sort((a, b) => a.price - b.price);
+//             
+//             vendorsContainer.innerHTML = '';
+//             
+//             vendors.forEach(vendor => {
+//                 // Generate a price range in thousands
+//                 const minPrice = Math.round((vendor.price * 0.95) / 1000);
+//                 const maxPrice = Math.round((vendor.price * 1.05) / 1000);
+//                 const priceRange = `₹${minPrice}k - ₹${maxPrice}k`;
+//             
+//                 const vendorCard = document.createElement('div');
+//                 vendorCard.className = 'flex justify-between items-center p-4 border rounded-lg hover:bg-gray-50 transition-colors';
+//                 vendorCard.innerHTML = `
+//                     <div>
+//                         <h4 class="font-semibold text-gray-800">${vendor.name}</h4>
+//                         <div class="flex items-center space-x-4 text-sm text-gray-600">
+//                             <span>⭐ ${vendor.rating}</span>
+//                             <span>📍 ${vendor.distance}</span>
+//                         </div>
+//                     </div>
+//                     <div class="text-right">
+//                         <div class="text-lg font-bold text-green-600">${priceRange}</div>
+//                         <button class="mt-1 px-4 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+//                             Contact
+//                         </button>
+//                     </div>
+//                 `;
+//                 
+//                 vendorsContainer.appendChild(vendorCard);
+//             });
+//         }
+
+        function generateGovernmentGuidelines() {
+            const guidelinesContainer = document.getElementById('governmentGuidelines');
+            
+            // Mock guidelines - would vary by state in real implementation
+            const guidelines = [
+                {
+                    title: 'Mandatory Implementation',
+                    content: 'All buildings with plot area > 300 sq.m must implement rainwater harvesting systems.',
+                    type: 'mandatory'
+                },
+                {
+                    title: 'Subsidies Available',
+                    content: 'Government provides 50% subsidy up to ₹15,000 for residential rainwater harvesting systems.',
+                    type: 'benefit'
+                },
+                {
+                    title: 'Technical Standards',
+                    content: 'Systems must comply with IS 15797:2008 standards for rainwater harvesting.',
+                    type: 'technical'
+                },
+                {
+                    title: 'Maintenance Requirements',
+                    content: 'Annual cleaning and maintenance of storage tanks and filtration systems is mandatory.',
+                    type: 'maintenance'
+                }
+            ];
+            
+            guidelinesContainer.innerHTML = '';
+            
+            guidelines.forEach(guideline => {
+                const colors = {
+                    mandatory: 'border-red-200 bg-red-50',
+                    benefit: 'border-green-200 bg-green-50',
+                    technical: 'border-blue-200 bg-blue-50',
+                    maintenance: 'border-yellow-200 bg-yellow-50'
+                };
+                
+                const guidelineCard = document.createElement('div');
+                guidelineCard.className = `p-4 border rounded-lg ${colors[guideline.type]}`;
+                guidelineCard.innerHTML = `
+                    <h4 class="font-semibold text-gray-800 mb-2">${guideline.title}</h4>
+                    <p class="text-gray-700 text-sm">${guideline.content}</p>
+                `;
+                
+                guidelinesContainer.appendChild(guidelineCard);
+            });
+        }
+
+        // Initialize the app
+        updateLanguage();
+
+    </script>
+</body>
+</html>
